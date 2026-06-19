@@ -307,3 +307,176 @@ where
         FloatSum::sum(arr.values())
     }
 }
+
+// --------------------------------------------------------------------------- //
+// Compensated (Neumaier / Kahan–Babuška) summation
+//
+// The pairwise kernels above trade a little accuracy for SIMD throughput, which
+// is the right default. This is the opt-in, higher-accuracy alternative: a
+// sequential accumulator that tracks the rounding error dropped at each step in
+// a separate compensation term and folds it back at the end. It is the same
+// technique the rolling-sum kernels already use
+// (`crates/polars-compute/src/rolling/sum.rs`), specialized here to a single
+// forward-only accumulator.
+// --------------------------------------------------------------------------- //
+
+/// A Neumaier (Kahan–Babuška) compensated-summation accumulator.
+///
+/// We use Neumaier's variant rather than classic Kahan because it stays accurate
+/// even when an incoming value is *larger* in magnitude than the running sum —
+/// the case where classic Kahan's compensation term cancels to zero. Cost over
+/// naive summation is one extra `abs` compare and an add per element.
+#[derive(Clone, Copy, Debug)]
+pub struct KahanSum<F> {
+    sum: F,
+    c: F,
+}
+
+impl<F: Float> Default for KahanSum<F> {
+    fn default() -> Self {
+        Self {
+            sum: F::zero(),
+            c: F::zero(),
+        }
+    }
+}
+
+impl<F: Float> KahanSum<F> {
+    #[inline]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Add a value, accumulating the low-order bits lost to rounding into `c`.
+    #[inline]
+    pub fn add(&mut self, v: F) {
+        let t = self.sum + v;
+        // Recover the part of the smaller-magnitude operand that `t` could not
+        // represent. Anchoring on the larger operand is what makes this Neumaier
+        // rather than classic Kahan.
+        self.c = self.c
+            + if self.sum.abs() >= v.abs() {
+                (self.sum - t) + v
+            } else {
+                (v - t) + self.sum
+            };
+        self.sum = t;
+    }
+
+    /// The compensated total: the running sum plus the accumulated correction.
+    #[inline]
+    pub fn finalize(&self) -> F {
+        self.sum + self.c
+    }
+
+    /// Merge a partial accumulator into this one (for chunked/parallel sums).
+    #[inline]
+    pub fn combine(&mut self, other: Self) {
+        self.add(other.sum);
+        self.add(other.c);
+    }
+}
+
+fn kahan_sum_arr<T, F>(arr: &PrimitiveArray<T>) -> F
+where
+    T: NativeType + AsPrimitive<F>,
+    F: Float + 'static,
+{
+    let mut acc = KahanSum::<F>::new();
+    if arr.null_count() == 0 {
+        for &v in arr.values().iter() {
+            acc.add(v.as_());
+        }
+    } else {
+        for v in arr.iter().flatten() {
+            acc.add((*v).as_());
+        }
+    }
+    acc.finalize()
+}
+
+/// Compensated (Neumaier) sum of a float array as `f32`, honoring validity.
+///
+/// Mirrors [`sum_arr_as_f32`] so a caller can switch between the fast pairwise
+/// sum and this higher-accuracy sum behind a runtime flag.
+pub fn kahan_sum_arr_as_f32<T>(arr: &PrimitiveArray<T>) -> f32
+where
+    T: NativeType + AsPrimitive<f32>,
+{
+    kahan_sum_arr::<T, f32>(arr)
+}
+
+/// Compensated (Neumaier) sum of a float array as `f64`, honoring validity.
+///
+/// Mirrors [`sum_arr_as_f64`] so a caller can switch between the fast pairwise
+/// sum and this higher-accuracy sum behind a runtime flag.
+pub fn kahan_sum_arr_as_f64<T>(arr: &PrimitiveArray<T>) -> f64
+where
+    T: NativeType + AsPrimitive<f64>,
+{
+    kahan_sum_arr::<T, f64>(arr)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn kahan_struct_recovers_lost_low_bits() {
+        // True sum is 3.0. Naive f64 *and* classic Kahan both yield 2.0 here
+        // (1e16 + 1 rounds straight back to 1e16); only Neumaier recovers the
+        // dropped ones.
+        let mut k = KahanSum::<f64>::new();
+        for v in [1e16, 1.0, -1e16, 1.0, 1.0] {
+            k.add(v);
+        }
+        assert_eq!(k.finalize(), 3.0);
+
+        // Document the naive drift for contrast.
+        let naive: f64 = [1e16, 1.0, -1e16, 1.0, 1.0].iter().sum();
+        assert_eq!(naive, 2.0);
+    }
+
+    #[test]
+    fn kahan_struct_handles_large_magnitude_addend() {
+        // [1, 1e100, 1, -1e100] -> 2.0; naive summation collapses to 0.0.
+        let mut k = KahanSum::<f64>::new();
+        for v in [1.0, 1e100, 1.0, -1e100] {
+            k.add(v);
+        }
+        assert_eq!(k.finalize(), 2.0);
+
+        let naive: f64 = [1.0, 1e100, 1.0, -1e100].iter().sum();
+        assert_eq!(naive, 0.0);
+    }
+
+    #[test]
+    fn kahan_arr_f64_beats_pairwise_on_illconditioned() {
+        let arr = PrimitiveArray::<f64>::from_slice([1e16, 1.0, -1e16, 1.0, 1.0]);
+        assert_eq!(kahan_sum_arr_as_f64(&arr), 3.0);
+        // The existing pairwise kernel drifts on this input.
+        assert_eq!(sum_arr_as_f64(&arr), 2.0);
+    }
+
+    #[test]
+    fn kahan_arr_f32_recovers_above_2pow24() {
+        // 2^24 is the last integer exactly representable in f32, so naive f32
+        // summation saturates there. Compensation recovers the rest.
+        let arr = PrimitiveArray::<f32>::from_slice([16_777_216.0_f32, 1.0, 1.0]);
+        assert_eq!(kahan_sum_arr_as_f32(&arr), 16_777_218.0);
+        assert_eq!(sum_arr_as_f32(&arr), 16_777_216.0);
+    }
+
+    #[test]
+    fn kahan_arr_honors_validity() {
+        // Nulls are skipped; only 1.0 + 2.0 + 4.0 counts.
+        let arr = PrimitiveArray::<f64>::from([Some(1.0), None, Some(2.0), None, Some(4.0)]);
+        assert_eq!(kahan_sum_arr_as_f64(&arr), 7.0);
+    }
+
+    #[test]
+    fn kahan_arr_empty_is_zero() {
+        let arr = PrimitiveArray::<f64>::from_slice(Vec::<f64>::new());
+        assert_eq!(kahan_sum_arr_as_f64(&arr), 0.0);
+    }
+}

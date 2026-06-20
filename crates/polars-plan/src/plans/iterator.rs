@@ -43,7 +43,7 @@ macro_rules! push_expr {
                 match agg_e {
                     Max { input, .. } => $push($c, input),
                     Min { input, .. } => $push($c, input),
-                    Mean(e) => $push($c, e),
+                    Mean { input, .. } => $push($c, input),
                     Median(e) => $push($c, e),
                     NUnique(e) => $push($c, e),
                     First(e) => $push($c, e),
@@ -53,7 +53,7 @@ macro_rules! push_expr {
                     Item { input, .. } => $push($c, input),
                     Implode { input, .. } => $push($c, input),
                     Count { input, .. } => $push($c, input),
-                    Sum(e) => $push($c, e),
+                    Sum { input, .. } => $push($c, input),
                     AggGroups(e) => $push($c, e),
                     Std(e, _) => $push($c, e),
                     Var(e, _) => $push($c, e),

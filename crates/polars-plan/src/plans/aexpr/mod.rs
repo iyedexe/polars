@@ -58,12 +58,20 @@ pub enum IRAggExpr {
     FirstNonNull(Node),
     Last(Node),
     LastNonNull(Node),
-    Mean(Node),
+    Mean {
+        input: Node,
+        #[cfg_attr(feature = "ir_serde", serde(default))]
+        use_kahan: bool,
+    },
     Implode {
         input: Node,
         maintain_order: bool,
     },
-    Sum(Node),
+    Sum {
+        input: Node,
+        #[cfg_attr(feature = "ir_serde", serde(default))]
+        use_kahan: bool,
+    },
     Count {
         input: Node,
         include_nulls: bool,
@@ -90,6 +98,7 @@ impl Hash for IRAggExpr {
                 input: _,
                 include_nulls,
             } => include_nulls.hash(state),
+            Self::Sum { use_kahan, .. } | Self::Mean { use_kahan, .. } => use_kahan.hash(state),
             _ => {},
         }
     }
@@ -117,6 +126,8 @@ impl IRAggExpr {
             ) => l == r,
             (Std(_, l), Std(_, r)) => l == r,
             (Var(_, l), Var(_, r)) => l == r,
+            (Sum { use_kahan: l, .. }, Sum { use_kahan: r, .. }) => l == r,
+            (Mean { use_kahan: l, .. }, Mean { use_kahan: r, .. }) => l == r,
             _ => std::mem::discriminant(self) == std::mem::discriminant(other),
         }
     }
@@ -153,9 +164,9 @@ impl From<IRAggExpr> for GroupByMethod {
             Last(_) => GroupByMethod::Last,
             LastNonNull(_) => GroupByMethod::LastNonNull,
             Item { allow_empty, .. } => GroupByMethod::Item { allow_empty },
-            Mean(_) => GroupByMethod::Mean,
+            Mean { .. } => GroupByMethod::Mean,
             Implode { maintain_order, .. } => GroupByMethod::Implode { maintain_order },
-            Sum(_) => GroupByMethod::Sum,
+            Sum { .. } => GroupByMethod::Sum,
             Count {
                 input: _,
                 include_nulls,

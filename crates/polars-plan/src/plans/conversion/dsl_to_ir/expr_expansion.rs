@@ -484,13 +484,21 @@ fn expand_expression_rec(
                         })
                     },
                 )?,
-                AggExpr::Mean(expr) => expand_single(
+                AggExpr::Mean {
+                    input: expr,
+                    use_kahan,
+                } => expand_single(
                     expr.as_ref(),
                     ignored_selector_columns,
                     schema,
                     out,
                     opt_flags,
-                    |e| Expr::Agg(AggExpr::Mean(Arc::new(e))),
+                    |e| {
+                        Expr::Agg(AggExpr::Mean {
+                            input: Arc::new(e),
+                            use_kahan: *use_kahan,
+                        })
+                    },
                 )?,
                 AggExpr::Implode {
                     input,
@@ -524,13 +532,21 @@ fn expand_expression_rec(
                         })
                     },
                 )?,
-                AggExpr::Sum(expr) => expand_single(
+                AggExpr::Sum {
+                    input: expr,
+                    use_kahan,
+                } => expand_single(
                     expr.as_ref(),
                     ignored_selector_columns,
                     schema,
                     out,
                     opt_flags,
-                    |e| Expr::Agg(AggExpr::Sum(Arc::new(e))),
+                    |e| {
+                        Expr::Agg(AggExpr::Sum {
+                            input: Arc::new(e),
+                            use_kahan: *use_kahan,
+                        })
+                    },
                 )?,
                 AggExpr::AggGroups(expr) => expand_single(
                     expr.as_ref(),

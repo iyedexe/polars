@@ -6,7 +6,10 @@ use polars_core::with_match_physical_numeric_polars_type;
 
 use super::*;
 
-pub fn new_mean_reduction(dtype: DataType) -> PolarsResult<Box<dyn GroupedReduction>> {
+pub fn new_mean_reduction(
+    dtype: DataType,
+    use_kahan: bool,
+) -> PolarsResult<Box<dyn GroupedReduction>> {
     // TODO: Move the error checks up and make this function infallible
     use DataType::*;
     use VecGroupedReduction as VGR;
@@ -14,11 +17,17 @@ pub fn new_mean_reduction(dtype: DataType) -> PolarsResult<Box<dyn GroupedReduct
         Boolean => Box::new(VGR::new(dtype, BoolMeanReducer)),
         _ if dtype.is_primitive_numeric() || dtype.is_temporal() => {
             with_match_physical_numeric_polars_type!(dtype.to_physical(), |$T| {
-                Box::new(VGR::new(dtype, NumMeanReducer::<$T>(PhantomData)))
+                Box::new(VGR::new(dtype, NumMeanReducer::<$T> { use_kahan, _pd: PhantomData }))
             })
         },
         #[cfg(feature = "dtype-decimal")]
-        Decimal(_, _) => Box::new(VGR::new(dtype, NumMeanReducer::<Int128Type>(PhantomData))),
+        Decimal(_, _) => Box::new(VGR::new(
+            dtype,
+            NumMeanReducer::<Int128Type> {
+                use_kahan,
+                _pd: PhantomData,
+            },
+        )),
         Null => Box::new(super::NullGroupedReduction::new(Scalar::null(
             DataType::Null,
         ))),
@@ -79,10 +88,16 @@ fn finish_output(values: Vec<(f64, usize)>, dtype: &DataType) -> Series {
     }
 }
 
-struct NumMeanReducer<T>(PhantomData<T>);
+struct NumMeanReducer<T> {
+    use_kahan: bool,
+    _pd: PhantomData<T>,
+}
 impl<T> Clone for NumMeanReducer<T> {
     fn clone(&self) -> Self {
-        Self(PhantomData)
+        Self {
+            use_kahan: self.use_kahan,
+            _pd: PhantomData,
+        }
     }
 }
 
@@ -116,7 +131,7 @@ where
     }
 
     fn reduce_ca(&self, v: &mut Self::Value, ca: &ChunkedArray<Self::Dtype>, _seq_id: u64) {
-        v.0 += ChunkAgg::_sum_as_f64(ca);
+        v.0 += ChunkAgg::_sum_as_f64_with(ca, self.use_kahan);
         v.1 += ca.len() - ca.null_count();
     }
 

@@ -380,9 +380,15 @@ fn create_physical_expr_inner(
                 .to_field(&ToFieldContext::new(expr_arena, schema))?;
 
             let groupby = GroupByMethod::from(agg.clone());
+            // Compensated summation is opt-in and only Sum/Mean carry the flag.
+            let use_kahan = matches!(
+                agg,
+                IRAggExpr::Sum { use_kahan, .. } | IRAggExpr::Mean { use_kahan, .. } if use_kahan
+            );
             let agg_type = AggregationType {
                 groupby,
                 allow_threading,
+                use_kahan,
             };
 
             Ok(Arc::new(AggregationExpr::new(
@@ -413,6 +419,7 @@ fn create_physical_expr_inner(
             let agg_type = AggregationType {
                 groupby,
                 allow_threading: state.allow_threading,
+                use_kahan: false,
             };
 
             Ok(Arc::new(AggregationExpr::new(

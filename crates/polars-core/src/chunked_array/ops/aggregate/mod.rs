@@ -27,6 +27,11 @@ pub trait ChunkAggSeries {
     fn sum_reduce(&self) -> Scalar {
         unimplemented!()
     }
+    /// Like [`ChunkAggSeries::sum_reduce`], optionally with Kahan/Neumaier
+    /// compensation (floats only). The default ignores the flag.
+    fn sum_reduce_with(&self, _use_kahan: bool) -> Scalar {
+        self.sum_reduce()
+    }
     /// Get the max of the [`ChunkedArray`] as a new [`Series`] of length 1.
     fn max_reduce(&self) -> Scalar {
         unimplemented!()
@@ -45,6 +50,13 @@ fn sum<T>(array: &PrimitiveArray<T>) -> T
 where
     T: NumericNative + NativeType + WrappingSum,
 {
+    sum_with(array, false)
+}
+
+fn sum_with<T>(array: &PrimitiveArray<T>, use_kahan: bool) -> T
+where
+    T: NumericNative + NativeType + WrappingSum,
+{
     if array.null_count() == array.len() {
         return T::default();
     }
@@ -55,17 +67,29 @@ where
                 let f16_arr =
                     std::mem::transmute::<&PrimitiveArray<T>, &PrimitiveArray<pf16>>(array);
                 // We do not trust the numerical accuracy of f16 summation
-                let sum: pf16 = float_sum::sum_arr_as_f32(f16_arr).as_();
+                let sum: pf16 = if use_kahan {
+                    float_sum::kahan_sum_arr_as_f32(f16_arr).as_()
+                } else {
+                    float_sum::sum_arr_as_f32(f16_arr).as_()
+                };
                 std::mem::transmute_copy::<pf16, T>(&sum)
             } else if T::is_f32() {
                 let f32_arr =
                     std::mem::transmute::<&PrimitiveArray<T>, &PrimitiveArray<f32>>(array);
-                let sum = float_sum::sum_arr_as_f32(f32_arr);
+                let sum = if use_kahan {
+                    float_sum::kahan_sum_arr_as_f32(f32_arr)
+                } else {
+                    float_sum::sum_arr_as_f32(f32_arr)
+                };
                 std::mem::transmute_copy::<f32, T>(&sum)
             } else if T::is_f64() {
                 let f64_arr =
                     std::mem::transmute::<&PrimitiveArray<T>, &PrimitiveArray<f64>>(array);
-                let sum = float_sum::sum_arr_as_f64(f64_arr);
+                let sum = if use_kahan {
+                    float_sum::kahan_sum_arr_as_f64(f64_arr)
+                } else {
+                    float_sum::sum_arr_as_f64(f64_arr)
+                };
                 std::mem::transmute_copy::<f64, T>(&sum)
             } else {
                 unreachable!("only supported float types are f16, f32 and f64");
@@ -90,8 +114,22 @@ where
         )
     }
 
-    fn _sum_as_f64(&self) -> f64 {
-        self.downcast_iter().map(float_sum::sum_arr_as_f64).sum()
+    fn sum_with(&self, use_kahan: bool) -> Option<T::Native> {
+        Some(
+            self.downcast_iter()
+                .map(|arr| sum_with(arr, use_kahan))
+                .fold(T::Native::zero(), |acc, v| acc + v),
+        )
+    }
+
+    fn _sum_as_f64_with(&self, use_kahan: bool) -> f64 {
+        if use_kahan {
+            self.downcast_iter()
+                .map(float_sum::kahan_sum_arr_as_f64)
+                .sum()
+        } else {
+            self.downcast_iter().map(float_sum::sum_arr_as_f64).sum()
+        }
     }
 
     fn min(&self) -> Option<T::Native> {
@@ -202,6 +240,14 @@ where
         }
         Some(self._sum_as_f64() / count as f64)
     }
+
+    fn mean_with(&self, use_kahan: bool) -> Option<f64> {
+        let count = self.len() - self.null_count();
+        if count == 0 {
+            return None;
+        }
+        Some(self._sum_as_f64_with(use_kahan) / count as f64)
+    }
 }
 
 /// Booleans are cast to 1 or 0.
@@ -263,6 +309,11 @@ where
 {
     fn sum_reduce(&self) -> Scalar {
         let v: Option<T::Native> = self.sum();
+        Scalar::new(T::get_static_dtype(), v.into())
+    }
+
+    fn sum_reduce_with(&self, use_kahan: bool) -> Scalar {
+        let v: Option<T::Native> = self.sum_with(use_kahan);
         Scalar::new(T::get_static_dtype(), v.into())
     }
 

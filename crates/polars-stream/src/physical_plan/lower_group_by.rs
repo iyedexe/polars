@@ -505,8 +505,8 @@ fn try_lower_elementwise_scalar_agg_expr(
                 | IRAggExpr::Last(_)
                 | IRAggExpr::LastNonNull(_)
                 | IRAggExpr::Item { .. }
-                | IRAggExpr::Mean(_)
-                | IRAggExpr::Sum(_)
+                | IRAggExpr::Mean { .. }
+                | IRAggExpr::Sum { .. }
                 | IRAggExpr::Var(..)
                 | IRAggExpr::Std(..)
                 | IRAggExpr::Count { .. }

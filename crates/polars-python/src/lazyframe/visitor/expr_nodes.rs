@@ -760,7 +760,7 @@ pub(crate) fn into_py(py: Python<'_>, expr: &AExpr) -> PyResult<Py<PyAny>> {
                 arguments: vec![n.0],
                 options: allow_empty.into_py_any(py)?,
             },
-            IRAggExpr::Mean(n) => Agg {
+            IRAggExpr::Mean { input: n, .. } => Agg {
                 name: "mean".into_py_any(py)?,
                 arguments: vec![n.0],
                 options: py.None(),
@@ -773,7 +773,7 @@ pub(crate) fn into_py(py: Python<'_>, expr: &AExpr) -> PyResult<Py<PyAny>> {
                 arguments: vec![n.0],
                 options: maintain_order.into_py_any(py)?,
             },
-            IRAggExpr::Sum(n) => Agg {
+            IRAggExpr::Sum { input: n, .. } => Agg {
                 name: "sum".into_py_any(py)?,
                 arguments: vec![n.0],
                 options: py.None(),

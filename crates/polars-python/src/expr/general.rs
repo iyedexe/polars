@@ -143,14 +143,16 @@ impl PyExpr {
     fn nan_min(&self) -> Self {
         self.inner.clone().nan_min().into()
     }
-    fn mean(&self) -> Self {
-        self.inner.clone().mean().into()
+    #[pyo3(signature = (use_kahan=false))]
+    fn mean(&self, use_kahan: bool) -> Self {
+        self.inner.clone().mean_with_options(use_kahan).into()
     }
     fn median(&self) -> Self {
         self.inner.clone().median().into()
     }
-    fn sum(&self) -> Self {
-        self.inner.clone().sum().into()
+    #[pyo3(signature = (use_kahan=false))]
+    fn sum(&self, use_kahan: bool) -> Self {
+        self.inner.clone().sum_with_options(use_kahan).into()
     }
     fn n_unique(&self) -> Self {
         self.inner.clone().n_unique().into()

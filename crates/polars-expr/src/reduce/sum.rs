@@ -50,7 +50,10 @@ fn out_dtype(in_dtype: &DataType) -> DataType {
     }
 }
 
-pub fn new_sum_reduction(dtype: DataType) -> PolarsResult<Box<dyn GroupedReduction>> {
+pub fn new_sum_reduction(
+    dtype: DataType,
+    use_kahan: bool,
+) -> PolarsResult<Box<dyn GroupedReduction>> {
     // TODO: Move the error checks up and make this function infallible
     use DataType::*;
     use VecGroupedReduction as VGR;
@@ -58,12 +61,24 @@ pub fn new_sum_reduction(dtype: DataType) -> PolarsResult<Box<dyn GroupedReducti
         Boolean => Box::new(VGR::new(dtype, BoolSumReducer)),
         _ if dtype.is_primitive_numeric() => {
             with_match_physical_numeric_polars_type!(dtype.to_physical(), |$T| {
-                Box::new(VGR::new(dtype, NumSumReducer::<$T>(PhantomData)))
+                Box::new(VGR::new(dtype, NumSumReducer::<$T> { use_kahan, _pd: PhantomData }))
             })
         },
         #[cfg(feature = "dtype-decimal")]
-        Decimal(_, _) => Box::new(VGR::new(dtype, NumSumReducer::<Int128Type>(PhantomData))),
-        Duration(_) => Box::new(VGR::new(dtype, NumSumReducer::<Int64Type>(PhantomData))),
+        Decimal(_, _) => Box::new(VGR::new(
+            dtype,
+            NumSumReducer::<Int128Type> {
+                use_kahan,
+                _pd: PhantomData,
+            },
+        )),
+        Duration(_) => Box::new(VGR::new(
+            dtype,
+            NumSumReducer::<Int64Type> {
+                use_kahan,
+                _pd: PhantomData,
+            },
+        )),
         Null => Box::new(super::NullGroupedReduction::new(Scalar::null(
             DataType::Null,
         ))),
@@ -78,10 +93,16 @@ pub fn new_sum_reduction(dtype: DataType) -> PolarsResult<Box<dyn GroupedReducti
     })
 }
 
-struct NumSumReducer<T>(PhantomData<T>);
+struct NumSumReducer<T> {
+    use_kahan: bool,
+    _pd: PhantomData<T>,
+}
 impl<T> Clone for NumSumReducer<T> {
     fn clone(&self) -> Self {
-        Self(PhantomData)
+        Self {
+            use_kahan: self.use_kahan,
+            _pd: PhantomData,
+        }
     }
 }
 
@@ -115,7 +136,9 @@ where
 
     fn reduce_ca(&self, v: &mut Self::Value, ca: &ChunkedArray<Self::Dtype>, _seq_id: u64) {
         if T::Native::is_float() {
-            *v += ChunkAgg::sum(ca).map(Into::into).unwrap_or(Zero::zero());
+            *v += ChunkAgg::sum_with(ca, self.use_kahan)
+                .map(Into::into)
+                .unwrap_or(Zero::zero());
         } else {
             for arr in ca.downcast_iter() {
                 if arr.has_nulls() {

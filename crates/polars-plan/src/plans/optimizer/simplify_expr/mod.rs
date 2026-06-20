@@ -578,7 +578,7 @@ impl OptimizationRule for SimplifyExprRule {
             },
             // is_null().sum() -> null_count()
             // is_not_null().sum() -> len() - null_count()
-            AExpr::Agg(IRAggExpr::Sum(input)) => {
+            AExpr::Agg(IRAggExpr::Sum { input, .. }) => {
                 let input_expr = expr_arena.get(*input);
                 match input_expr {
                     AExpr::Function {

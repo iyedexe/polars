@@ -2185,9 +2185,16 @@ class Series:
         stats.columns = ["statistic", "value"]
         return stats.filter(F.col("value").is_not_null())
 
-    def sum(self) -> int | float | PyDecimal:
+    def sum(self, *, use_kahan: bool = False) -> int | float | PyDecimal:
         """
         Reduce this Series to the sum value.
+
+        Parameters
+        ----------
+        use_kahan
+            Use Kahan-Babuška-Neumaier compensated summation to reduce
+            floating-point accumulation error. Only affects floating-point
+            data; integer dtypes are unaffected. Defaults to `False`.
 
         Notes
         -----
@@ -2204,11 +2211,18 @@ class Series:
         >>> s.sum()
         6
         """
-        return self._s.sum()
+        return self._s.sum(use_kahan)
 
-    def mean(self) -> PythonLiteral | None:
+    def mean(self, *, use_kahan: bool = False) -> PythonLiteral | None:
         """
         Reduce this Series to the mean value.
+
+        Parameters
+        ----------
+        use_kahan
+            Use Kahan-Babuška-Neumaier compensated summation to reduce
+            floating-point accumulation error. Only affects floating-point
+            data; integer dtypes are unaffected. Defaults to `False`.
 
         Examples
         --------
@@ -2216,7 +2230,7 @@ class Series:
         >>> s.mean()
         2.0
         """
-        return self._s.mean()
+        return self._s.mean(use_kahan)
 
     def product(self) -> int | float:
         """

@@ -820,10 +820,26 @@ impl Series {
         }
     }
 
+    /// Like [`Series::sum_reduce`], optionally with Kahan/Neumaier compensated
+    /// summation (floats only; `use_kahan = false` is the existing behavior).
+    pub fn sum_reduce_with(&self, use_kahan: bool) -> PolarsResult<Scalar> {
+        use DataType::*;
+        match self.dtype() {
+            Int8 | UInt8 | Int16 | UInt16 => self.cast(&Int64).unwrap().sum_reduce_with(use_kahan),
+            _ => self.0.sum_reduce_with(use_kahan),
+        }
+    }
+
     /// Get the mean of the Series as a new Series of length 1.
     /// Returns a Series with a single null entry if self is an empty numeric series.
     pub fn mean_reduce(&self) -> PolarsResult<Scalar> {
         self.0.mean_reduce()
+    }
+
+    /// Like [`Series::mean_reduce`], optionally with Kahan/Neumaier compensated
+    /// summation of the numerator (floats only).
+    pub fn mean_reduce_with(&self, use_kahan: bool) -> PolarsResult<Scalar> {
+        self.0.mean_reduce_with(use_kahan)
     }
 
     /// Get the product of an array.

@@ -202,6 +202,8 @@ pub enum FunctionExpr {
     #[cfg(feature = "cum_agg")]
     CumSum {
         reverse: bool,
+        #[cfg_attr(feature = "serde", serde(default))]
+        use_kahan: bool,
     },
     #[cfg(feature = "cum_agg")]
     CumProd {
@@ -546,7 +548,10 @@ impl Hash for FunctionExpr {
             #[cfg(feature = "cum_agg")]
             CumCount { reverse } => reverse.hash(state),
             #[cfg(feature = "cum_agg")]
-            CumSum { reverse } => reverse.hash(state),
+            CumSum { reverse, use_kahan } => {
+                reverse.hash(state);
+                use_kahan.hash(state);
+            },
             #[cfg(feature = "cum_agg")]
             CumProd { reverse } => reverse.hash(state),
             #[cfg(feature = "cum_agg")]

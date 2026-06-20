@@ -853,7 +853,7 @@ pub(super) fn convert_functions(
         #[cfg(feature = "cum_agg")]
         F::CumCount { reverse } => I::CumCount { reverse },
         #[cfg(feature = "cum_agg")]
-        F::CumSum { reverse } => I::CumSum { reverse },
+        F::CumSum { reverse, use_kahan } => I::CumSum { reverse, use_kahan },
         #[cfg(feature = "cum_agg")]
         F::CumProd { reverse } => I::CumProd { reverse },
         #[cfg(feature = "cum_agg")]

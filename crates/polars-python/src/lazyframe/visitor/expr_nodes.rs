@@ -1378,7 +1378,10 @@ pub(crate) fn into_py(py: Python<'_>, expr: &AExpr) -> PyResult<Py<PyAny>> {
                 #[cfg(feature = "top_k")]
                 IRFunctionExpr::TopK { descending } => ("top_k", descending).into_py_any(py),
                 IRFunctionExpr::CumCount { reverse } => ("cum_count", reverse).into_py_any(py),
-                IRFunctionExpr::CumSum { reverse } => ("cum_sum", reverse).into_py_any(py),
+                IRFunctionExpr::CumSum {
+                    reverse,
+                    use_kahan: _,
+                } => ("cum_sum", reverse).into_py_any(py),
                 IRFunctionExpr::CumProd { reverse } => ("cum_prod", reverse).into_py_any(py),
                 IRFunctionExpr::CumMin { reverse } => ("cum_min", reverse).into_py_any(py),
                 IRFunctionExpr::CumMax { reverse } => ("cum_max", reverse).into_py_any(py),

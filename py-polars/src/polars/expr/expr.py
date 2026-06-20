@@ -1606,7 +1606,7 @@ class Expr:
         """
         return wrap_expr(self._pyexpr.drop_nans())
 
-    def cum_sum(self, *, reverse: bool = False) -> Expr:
+    def cum_sum(self, *, reverse: bool = False, use_kahan: bool = False) -> Expr:
         """
         Get an array with the cumulative sum computed at every element.
 
@@ -1614,6 +1614,10 @@ class Expr:
         ----------
         reverse
             Reverse the operation.
+        use_kahan
+            Use Neumaier compensated summation (a Kahan-Babuska variant) for
+            higher floating-point accuracy on `Float32`/`Float64` columns, at
+            some performance cost. No-op for integer dtypes. Defaults to `False`.
 
         Notes
         -----
@@ -1666,7 +1670,7 @@ class Expr:
         │ null   ┆ null          ┆ 43                       │
         └────────┴───────────────┴──────────────────────────┘
         """
-        return wrap_expr(self._pyexpr.cum_sum(reverse))
+        return wrap_expr(self._pyexpr.cum_sum(reverse, use_kahan))
 
     def cum_prod(self, *, reverse: bool = False) -> Expr:
         """

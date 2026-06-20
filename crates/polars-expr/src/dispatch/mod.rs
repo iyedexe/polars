@@ -319,7 +319,7 @@ pub fn function_expr_to_udf(func: IRFunctionExpr) -> SpecialEq<Arc<dyn ColumnsUd
         #[cfg(feature = "cum_agg")]
         F::CumCount { reverse } => map!(cum::cum_count, reverse),
         #[cfg(feature = "cum_agg")]
-        F::CumSum { reverse } => map!(cum::cum_sum, reverse),
+        F::CumSum { reverse, use_kahan } => map!(cum::cum_sum, reverse, use_kahan),
         #[cfg(feature = "cum_agg")]
         F::CumProd { reverse } => map!(cum::cum_prod, reverse),
         #[cfg(feature = "cum_agg")]

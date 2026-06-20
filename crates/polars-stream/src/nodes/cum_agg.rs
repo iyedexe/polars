@@ -21,7 +21,7 @@ pub struct CumAggNode {
 pub enum CumAggKind {
     Min,
     Max,
-    Sum,
+    Sum { use_kahan: bool },
     Count,
     Prod,
 }
@@ -40,7 +40,7 @@ impl ComputeNode for CumAggNode {
         match self.kind {
             CumAggKind::Min => "cum_min",
             CumAggKind::Max => "cum_max",
-            CumAggKind::Sum => "cum_sum",
+            CumAggKind::Sum { .. } => "cum_sum",
             CumAggKind::Count => "cum_count",
             CumAggKind::Prod => "cum_prod",
         }
@@ -83,7 +83,9 @@ impl ComputeNode for CumAggNode {
                 let out = match self.kind {
                     CumAggKind::Min => cum_min_with_init(s, false, &self.state),
                     CumAggKind::Max => cum_max_with_init(s, false, &self.state),
-                    CumAggKind::Sum => cum_sum_with_init(s, false, &self.state),
+                    CumAggKind::Sum { use_kahan } => {
+                        cum_sum_with_init(s, false, &self.state, use_kahan)
+                    },
                     CumAggKind::Count => {
                         cum_count_with_init(s, false, self.state.extract().unwrap_or_default())
                     },

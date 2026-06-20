@@ -950,7 +950,7 @@ pub fn ir_function_to_dsl(input: Vec<Expr>, function: IRFunctionExpr) -> Expr {
         #[cfg(feature = "cum_agg")]
         IF::CumCount { reverse } => F::CumCount { reverse },
         #[cfg(feature = "cum_agg")]
-        IF::CumSum { reverse } => F::CumSum { reverse },
+        IF::CumSum { reverse, use_kahan } => F::CumSum { reverse, use_kahan },
         #[cfg(feature = "cum_agg")]
         IF::CumProd { reverse } => F::CumProd { reverse },
         #[cfg(feature = "cum_agg")]

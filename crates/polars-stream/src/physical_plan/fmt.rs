@@ -445,7 +445,7 @@ fn visualize_plan_rec(
                     match kind {
                         CumAggKind::Min => "min",
                         CumAggKind::Max => "max",
-                        CumAggKind::Sum => "sum",
+                        CumAggKind::Sum { .. } => "sum",
                         CumAggKind::Count => "count",
                         CumAggKind::Prod => "prod",
                     }

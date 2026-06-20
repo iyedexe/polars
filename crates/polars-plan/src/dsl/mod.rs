@@ -659,8 +659,8 @@ impl Expr {
 
     /// Get an array with the cumulative sum computed at every element.
     #[cfg(feature = "cum_agg")]
-    pub fn cum_sum(self, reverse: bool) -> Self {
-        self.map_unary(FunctionExpr::CumSum { reverse })
+    pub fn cum_sum(self, reverse: bool, use_kahan: bool) -> Self {
+        self.map_unary(FunctionExpr::CumSum { reverse, use_kahan })
     }
 
     /// Get an array with the cumulative product computed at every element.

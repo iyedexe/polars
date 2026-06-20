@@ -6,9 +6,9 @@ pub(super) fn cum_count(s: &Column, reverse: bool) -> PolarsResult<Column> {
     polars_ops::prelude::cum_count(s.as_materialized_series(), reverse).map(Column::from)
 }
 
-pub(super) fn cum_sum(s: &Column, reverse: bool) -> PolarsResult<Column> {
+pub(super) fn cum_sum(s: &Column, reverse: bool, use_kahan: bool) -> PolarsResult<Column> {
     // @scalar-opt
-    polars_ops::prelude::cum_sum(s.as_materialized_series(), reverse).map(Column::from)
+    polars_ops::prelude::cum_sum(s.as_materialized_series(), reverse, use_kahan).map(Column::from)
 }
 
 pub(super) fn cum_prod(s: &Column, reverse: bool) -> PolarsResult<Column> {

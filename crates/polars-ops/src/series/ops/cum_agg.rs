@@ -4,6 +4,7 @@ use arity::unary_elementwise_values;
 use arrow::array::{Array, BooleanArray};
 use arrow::bitmap::{Bitmap, BitmapBuilder};
 use num_traits::{AsPrimitive, Bounded, One, Zero};
+use polars_compute::float_sum::KahanSum;
 use polars_core::prelude::*;
 use polars_core::series::IsSorted;
 use polars_core::utils::{CustomIterTools, NoNull};
@@ -59,6 +60,22 @@ where
         Some(v) => {
             *state += <T as Into<f64>>::into(v);
             Some(Some(<f64 as AsPrimitive<T>>::as_(*state)))
+        },
+        None => Some(None),
+    }
+}
+
+/// Like [`det_sum_to_f64`], but accumulates in an `f64` Neumaier/Kahan
+/// compensated accumulator so long running cumulative sums don't drift.
+fn det_sum_kahan<T>(state: &mut KahanSum<f64>, v: Option<T>) -> Option<Option<T>>
+where
+    T: Copy + 'static,
+    f64: AsPrimitive<T> + From<T>,
+{
+    match v {
+        Some(v) => {
+            state.add(<T as Into<f64>>::into(v));
+            Some(Some(<f64 as AsPrimitive<T>>::as_(state.finalize())))
         },
         None => Some(None),
     }
@@ -242,6 +259,26 @@ where
     cum_scan_numeric(ca, reverse, init, det_sum_to_f64)
 }
 
+/// Like [`cum_sum_numeric_upcast`], but accumulates with Neumaier/Kahan
+/// compensation for higher floating-point accuracy. The cast back to `f64`
+/// (`Float64`) is a no-op, so this serves every float dtype.
+fn cum_sum_numeric_upcast_kahan<T>(
+    ca: &ChunkedArray<T>,
+    reverse: bool,
+    init: Option<f64>,
+) -> ChunkedArray<T>
+where
+    T: PolarsNumericType + 'static,
+    ChunkedArray<T>: FromIterator<Option<T::Native>>,
+    f64: AsPrimitive<T::Native> + From<T::Native>,
+{
+    let mut acc = KahanSum::<f64>::new();
+    if let Some(init) = init {
+        acc.add(init);
+    }
+    cum_scan_numeric(ca, reverse, acc, det_sum_kahan::<T::Native>)
+}
+
 #[cfg(feature = "dtype-decimal")]
 fn cum_sum_decimal(
     ca: &Int128Chunked,
@@ -319,6 +356,7 @@ pub fn cum_sum_with_init(
     s: &Series,
     reverse: bool,
     init: &AnyValue<'static>,
+    use_kahan: bool,
 ) -> PolarsResult<Series> {
     use DataType::*;
     let out = match s.dtype() {
@@ -339,9 +377,27 @@ pub fn cum_sum_with_init(
         #[cfg(feature = "dtype-i128")]
         Int128 => cum_sum_numeric(s.i128()?, reverse, init.extract()).into_series(),
         #[cfg(feature = "dtype-f16")]
-        Float16 => cum_sum_numeric_upcast(s.f16()?, reverse, init.extract()).into_series(),
-        Float32 => cum_sum_numeric_upcast(s.f32()?, reverse, init.extract()).into_series(),
-        Float64 => cum_sum_numeric(s.f64()?, reverse, init.extract()).into_series(),
+        Float16 => {
+            if use_kahan {
+                cum_sum_numeric_upcast_kahan(s.f16()?, reverse, init.extract()).into_series()
+            } else {
+                cum_sum_numeric_upcast(s.f16()?, reverse, init.extract()).into_series()
+            }
+        },
+        Float32 => {
+            if use_kahan {
+                cum_sum_numeric_upcast_kahan(s.f32()?, reverse, init.extract()).into_series()
+            } else {
+                cum_sum_numeric_upcast(s.f32()?, reverse, init.extract()).into_series()
+            }
+        },
+        Float64 => {
+            if use_kahan {
+                cum_sum_numeric_upcast_kahan(s.f64()?, reverse, init.extract()).into_series()
+            } else {
+                cum_sum_numeric(s.f64()?, reverse, init.extract()).into_series()
+            }
+        },
         #[cfg(feature = "dtype-decimal")]
         Decimal(_precision, scale) => {
             use polars_compute::decimal::DEC128_MAX_PREC;
@@ -365,8 +421,8 @@ pub fn cum_sum_with_init(
 ///
 /// If the [`DataType`] is one of `{Int8, UInt8, Int16, UInt16}` the `Series` is
 /// first cast to `Int64` to prevent overflow issues.
-pub fn cum_sum(s: &Series, reverse: bool) -> PolarsResult<Series> {
-    cum_sum_with_init(s, reverse, &AnyValue::Null)
+pub fn cum_sum(s: &Series, reverse: bool, use_kahan: bool) -> PolarsResult<Series> {
+    cum_sum_with_init(s, reverse, &AnyValue::Null, use_kahan)
 }
 
 pub fn cum_min_with_init(

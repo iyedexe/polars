@@ -88,7 +88,7 @@ fn test_cum_sum_agg_as_key() -> PolarsResult<()> {
         .lazy()
         .group_by([col("soil")
             .neq(col("soil").shift_and_fill(lit(1), col("soil").first()))
-            .cum_sum(false)
+            .cum_sum(false, false)
             .alias("key")])
         .agg([col("depth").max().name().keep()])
         .sort(["depth"], Default::default())

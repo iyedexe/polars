@@ -710,8 +710,8 @@ impl PyExpr {
         self.inner.clone().cbrt().into()
     }
 
-    fn cum_sum(&self, reverse: bool) -> Self {
-        self.inner.clone().cum_sum(reverse).into()
+    fn cum_sum(&self, reverse: bool, use_kahan: bool) -> Self {
+        self.inner.clone().cum_sum(reverse, use_kahan).into()
     }
     fn cum_max(&self, reverse: bool) -> Self {
         self.inner.clone().cum_max(reverse).into()

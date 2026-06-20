@@ -1155,7 +1155,7 @@ fn lower_exprs_with_ctx(
                 function:
                     ref function @ (IRFunctionExpr::CumMin { reverse }
                     | IRFunctionExpr::CumMax { reverse }
-                    | IRFunctionExpr::CumSum { reverse }
+                    | IRFunctionExpr::CumSum { reverse, .. }
                     | IRFunctionExpr::CumCount { reverse }
                     | IRFunctionExpr::CumProd { reverse }),
                 options: _,
@@ -1178,7 +1178,9 @@ fn lower_exprs_with_ctx(
                 let kind = match function {
                     IRFunctionExpr::CumMin { .. } => CumAggKind::Min,
                     IRFunctionExpr::CumMax { .. } => CumAggKind::Max,
-                    IRFunctionExpr::CumSum { .. } => CumAggKind::Sum,
+                    IRFunctionExpr::CumSum { use_kahan, .. } => CumAggKind::Sum {
+                        use_kahan: *use_kahan,
+                    },
                     IRFunctionExpr::CumCount { .. } => CumAggKind::Count,
                     IRFunctionExpr::CumProd { .. } => CumAggKind::Prod,
                     _ => unreachable!(),

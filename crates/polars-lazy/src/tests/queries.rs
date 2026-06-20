@@ -1040,7 +1040,7 @@ fn test_group_by_cum_sum() -> PolarsResult<()> {
     let out = df
         .lazy()
         .group_by([col("groups")])
-        .agg([col("vals").cum_sum(false)])
+        .agg([col("vals").cum_sum(false, false)])
         .sort(["groups"], Default::default())
         .collect()?;
 

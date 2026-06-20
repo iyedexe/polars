@@ -172,7 +172,7 @@ fn test_literal_window_fn() -> PolarsResult<()> {
     let out = df
         .lazy()
         .select([repeat(1, len())
-            .cum_sum(false)
+            .cum_sum(false, false)
             .over_with_options(Some([col("chars")]), None, WindowMapping::Join)?
             .alias("foo")])
         .collect()?;

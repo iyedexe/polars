@@ -85,7 +85,7 @@ fn test_expand_list() -> PolarsResult<()> {
         "b" => [2, 3],
     ]?
     .lazy()
-    .select([cols(["a", "b"]).as_expr().cum_sum(false)])
+    .select([cols(["a", "b"]).as_expr().cum_sum(false, false)])
     .collect()?;
 
     let expected = df![

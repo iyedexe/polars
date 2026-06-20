@@ -44,7 +44,7 @@ fn create_expected(expr: Expr, sql: &str) -> (DataFrame, DataFrame) {
 fn test_cumulative_sum() {
     let expr = col("Sales")
         .sort(SortOptions::default().with_order_descending(true))
-        .cum_sum(false);
+        .cum_sum(false, false);
 
     let sql_expr = "SUM(Sales) OVER (ORDER BY Sales DESC)";
     let (expected, actual) = create_expected(expr, sql_expr);

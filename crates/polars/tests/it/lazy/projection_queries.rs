@@ -120,7 +120,7 @@ fn test_projection_5086() -> PolarsResult<()> {
             col("a"),
             col("b")
                 .gather("c", false)
-                .cum_sum(false)
+                .cum_sum(false, false)
                 .over([col("a")])
                 .unwrap()
                 .gt(lit(0)),

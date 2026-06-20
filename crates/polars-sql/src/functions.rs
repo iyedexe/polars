@@ -1641,7 +1641,8 @@ impl SQLFunctionVisitor<'_> {
             Min => self.visit_unary_with_opt_cumulative(Expr::min, Expr::cum_min),
             StdDev => self.visit_unary(|e| e.std(1)),
             StringAgg => self.visit_string_agg(),
-            Sum => self.visit_unary_with_opt_cumulative(Expr::sum, Expr::cum_sum),
+            Sum => self
+                .visit_unary_with_opt_cumulative(Expr::sum, |e, reverse| e.cum_sum(reverse, false)),
             Variance => self.visit_unary(|e| e.var(1)),
 
             // ----

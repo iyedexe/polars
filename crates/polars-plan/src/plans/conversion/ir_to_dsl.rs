@@ -108,9 +108,16 @@ pub fn node_to_expr(node: Node, expr_arena: &Arena<AExpr>) -> Expr {
                 .into()
             },
 
-            IRAggExpr::Mean(expr) => {
+            IRAggExpr::Mean {
+                input: expr,
+                use_kahan,
+            } => {
                 let exp = node_to_expr(expr, expr_arena);
-                AggExpr::Mean(Arc::new(exp)).into()
+                AggExpr::Mean {
+                    input: Arc::new(exp),
+                    use_kahan,
+                }
+                .into()
             },
             IRAggExpr::Median(expr) => {
                 let exp = node_to_expr(expr, expr_arena);
@@ -155,9 +162,16 @@ pub fn node_to_expr(node: Node, expr_arena: &Arena<AExpr>) -> Expr {
                 }
                 .into()
             },
-            IRAggExpr::Sum(expr) => {
+            IRAggExpr::Sum {
+                input: expr,
+                use_kahan,
+            } => {
                 let exp = node_to_expr(expr, expr_arena);
-                AggExpr::Sum(Arc::new(exp)).into()
+                AggExpr::Sum {
+                    input: Arc::new(exp),
+                    use_kahan,
+                }
+                .into()
             },
             IRAggExpr::Std(expr, ddof) => {
                 let exp = node_to_expr(expr, expr_arena);

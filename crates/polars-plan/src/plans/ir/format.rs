@@ -490,7 +490,7 @@ impl Display for ExprIRDisplay<'_> {
                         }
                     },
                     Median(expr) => write!(f, "{}.median()", self.with_root(expr)),
-                    Mean(expr) => write!(f, "{}.mean()", self.with_root(expr)),
+                    Mean { input: expr, .. } => write!(f, "{}.mean()", self.with_root(expr)),
                     First(expr) => write!(f, "{}.first()", self.with_root(expr)),
                     FirstNonNull(expr) => write!(f, "{}.first_non_null()", self.with_root(expr)),
                     Last(expr) => write!(f, "{}.last()", self.with_root(expr)),
@@ -514,7 +514,7 @@ impl Display for ExprIRDisplay<'_> {
                         }
                     },
                     NUnique(expr) => write!(f, "{}.n_unique()", self.with_root(expr)),
-                    Sum(expr) => write!(f, "{}.sum()", self.with_root(expr)),
+                    Sum { input: expr, .. } => write!(f, "{}.sum()", self.with_root(expr)),
                     AggGroups(expr) => write!(f, "{}.groups()", self.with_root(expr)),
                     Count {
                         input,

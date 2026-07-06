@@ -209,6 +209,10 @@ macro_rules! impl_dyn_series {
                 self.0.mean()
             }
 
+            fn mean_with(&self, use_kahan: bool) -> Option<f64> {
+                self.0.mean_with(use_kahan)
+            }
+
             fn median(&self) -> Option<f64> {
                 self.0.median().map(|v| v.as_())
             }
@@ -325,6 +329,9 @@ macro_rules! impl_dyn_series {
             fn sum_reduce(&self) -> PolarsResult<Scalar> {
                 Ok(ChunkAggSeries::sum_reduce(&self.0))
             }
+            fn sum_reduce_with(&self, use_kahan: bool) -> PolarsResult<Scalar> {
+                Ok(ChunkAggSeries::sum_reduce_with(&self.0, use_kahan))
+            }
             fn max_reduce(&self) -> PolarsResult<Scalar> {
                 Ok(ChunkAggSeries::max_reduce(&self.0))
             }
@@ -334,6 +341,13 @@ macro_rules! impl_dyn_series {
             fn mean_reduce(&self) -> PolarsResult<Scalar> {
                 let mean = self
                     .mean()
+                    .map(AsPrimitive::<<$pdt as PolarsDataType>::OwnedPhysical>::as_);
+                Ok(Scalar::new(self.dtype().clone(), mean.into()))
+            }
+            fn mean_reduce_with(&self, use_kahan: bool) -> PolarsResult<Scalar> {
+                let mean = self
+                    .0
+                    .mean_with(use_kahan)
                     .map(AsPrimitive::<<$pdt as PolarsDataType>::OwnedPhysical>::as_);
                 Ok(Scalar::new(self.dtype().clone(), mean.into()))
             }

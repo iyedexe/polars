@@ -63,16 +63,23 @@ impl PySeries {
         scalar_to_py(py.enter_polars(|| self.series.read().max_reduce()), py)
     }
 
-    fn mean<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+    #[pyo3(signature = (use_kahan=false))]
+    fn mean<'py>(&self, py: Python<'py>, use_kahan: bool) -> PyResult<Bound<'py, PyAny>> {
         let s = self.series.read();
         match s.dtype() {
             Boolean => scalar_to_py(
-                py.enter_polars(|| s.cast(&DataType::UInt8).unwrap().mean_reduce()),
+                py.enter_polars(|| {
+                    s.cast(&DataType::UInt8)
+                        .unwrap()
+                        .mean_reduce_with(use_kahan)
+                }),
                 py,
             ),
             // For non-numeric output types we require mean_reduce.
-            dt if dt.is_temporal() => scalar_to_py(py.enter_polars(|| s.mean_reduce()), py),
-            _ => Ok(s.mean().into_pyobject(py)?),
+            dt if dt.is_temporal() => {
+                scalar_to_py(py.enter_polars(|| s.mean_reduce_with(use_kahan)), py)
+            },
+            _ => Ok(s.mean_with(use_kahan).into_pyobject(py)?),
         }
     }
 
@@ -131,8 +138,12 @@ impl PySeries {
         scalar_to_py(py.enter_polars(|| self.series.read().var_reduce(ddof)), py)
     }
 
-    fn sum<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        scalar_to_py(py.enter_polars(|| self.series.read().sum_reduce()), py)
+    #[pyo3(signature = (use_kahan=false))]
+    fn sum<'py>(&self, py: Python<'py>, use_kahan: bool) -> PyResult<Bound<'py, PyAny>> {
+        scalar_to_py(
+            py.enter_polars(|| self.series.read().sum_reduce_with(use_kahan)),
+            py,
+        )
     }
 
     fn first<'py>(&self, py: Python<'py>, ignore_nulls: bool) -> PyResult<Bound<'py, PyAny>> {

@@ -39,7 +39,11 @@ pub enum AggExpr {
         /// Give a missing value if there are no values.
         allow_empty: bool,
     },
-    Mean(Arc<Expr>),
+    Mean {
+        input: Arc<Expr>,
+        #[cfg_attr(feature = "serde", serde(default))]
+        use_kahan: bool,
+    },
     Implode {
         input: Arc<Expr>,
         maintain_order: bool,
@@ -48,7 +52,11 @@ pub enum AggExpr {
         input: Arc<Expr>,
         include_nulls: bool,
     },
-    Sum(Arc<Expr>),
+    Sum {
+        input: Arc<Expr>,
+        #[cfg_attr(feature = "serde", serde(default))]
+        use_kahan: bool,
+    },
     AggGroups(Arc<Expr>),
     Std(Arc<Expr>, u8),
     Var(Arc<Expr>, u8),

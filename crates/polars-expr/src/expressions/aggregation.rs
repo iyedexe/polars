@@ -20,6 +20,9 @@ use crate::reduce::GroupedReduction;
 pub struct AggregationType {
     pub(crate) groupby: GroupByMethod,
     pub(crate) allow_threading: bool,
+    /// Opt-in Kahan/Neumaier compensated summation for non-grouped `Sum`/`Mean`
+    /// (floats only). Grouped aggregation already compensates and ignores this.
+    pub(crate) use_kahan: bool,
 }
 
 pub(crate) struct AggregationExpr {
@@ -53,6 +56,7 @@ impl PhysicalExpr for AggregationExpr {
         let AggregationType {
             groupby,
             allow_threading,
+            use_kahan,
         } = self.agg_type;
 
         let is_float = s.dtype().is_float();
@@ -116,7 +120,9 @@ impl PhysicalExpr for AggregationExpr {
                 panic!("activate 'propagate_nans' feature")
             },
             GroupByMethod::Median => s.median_reduce().map(|sc| sc.into_column(s.name().clone())),
-            GroupByMethod::Mean => s.mean_reduce().map(|sc| sc.into_column(s.name().clone())),
+            GroupByMethod::Mean => s
+                .mean_reduce_with(use_kahan)
+                .map(|sc| sc.into_column(s.name().clone())),
             GroupByMethod::First => Ok(if s.is_empty() {
                 Column::full_null(s.name().clone(), 1, s.dtype())
             } else {
@@ -141,7 +147,10 @@ impl PhysicalExpr for AggregationExpr {
                 n => polars_bail!(item_agg_count_not_one = n, allow_empty = allow_empty),
             }),
             GroupByMethod::Sum => parallel_op_columns(
-                |s| s.sum_reduce().map(|sc| sc.into_column(s.name().clone())),
+                |s| {
+                    s.sum_reduce_with(use_kahan)
+                        .map(|sc| sc.into_column(s.name().clone()))
+                },
                 s,
                 allow_threading,
             ),

@@ -673,9 +673,9 @@ impl ExprOrderSimplifier<'_> {
 
                     IRAggExpr::Min { input: node, .. }
                     | IRAggExpr::Max { input: node, .. }
-                    | IRAggExpr::Mean(node)
+                    | IRAggExpr::Mean { input: node, .. }
                     | IRAggExpr::Median(node)
-                    | IRAggExpr::Sum(node)
+                    | IRAggExpr::Sum { input: node, .. }
                     | IRAggExpr::Item { input: node, .. } => {
                         let node = *node;
                         self.rec(node, RS::ALLOW_DEORDER);

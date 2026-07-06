@@ -363,6 +363,12 @@ pub trait SeriesTrait:
         None
     }
 
+    /// Like [`SeriesTrait::mean`], optionally with Kahan/Neumaier compensated
+    /// summation of the numerator (floats only). The default ignores the flag.
+    fn mean_with(&self, _use_kahan: bool) -> Option<f64> {
+        self.mean()
+    }
+
     /// Returns the std value in the array
     /// Returns an option because the array is nullable.
     fn std(&self, _ddof: u8) -> Option<f64> {
@@ -524,6 +530,11 @@ pub trait SeriesTrait:
     fn sum_reduce(&self) -> PolarsResult<Scalar> {
         polars_bail!(opq = sum, self._dtype());
     }
+    /// Like [`SeriesTrait::sum_reduce`], optionally with Kahan/Neumaier
+    /// compensation (floats only). The default ignores the flag.
+    fn sum_reduce_with(&self, _use_kahan: bool) -> PolarsResult<Scalar> {
+        self.sum_reduce()
+    }
     /// Get the max of the Series as a new Series of length 1.
     fn max_reduce(&self) -> PolarsResult<Scalar> {
         polars_bail!(opq = max, self._dtype());
@@ -539,6 +550,11 @@ pub trait SeriesTrait:
     /// Get the mean of the Series as a new Scalar
     fn mean_reduce(&self) -> PolarsResult<Scalar> {
         polars_bail!(opq = mean, self._dtype());
+    }
+    /// Like [`SeriesTrait::mean_reduce`], optionally with Kahan/Neumaier
+    /// compensation of the numerator (floats only). The default ignores the flag.
+    fn mean_reduce_with(&self, _use_kahan: bool) -> PolarsResult<Scalar> {
+        self.mean_reduce()
     }
     /// Get the variance of the Series as a new Series of length 1.
     fn var_reduce(&self, _ddof: u8) -> PolarsResult<Scalar> {

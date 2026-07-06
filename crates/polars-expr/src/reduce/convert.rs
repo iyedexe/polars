@@ -41,8 +41,12 @@ pub fn into_reduction(
     };
     let (gr, in_node) = match expr_arena.get(node) {
         AExpr::Agg(agg) => match agg {
-            IRAggExpr::Sum(input) => (new_sum_reduction(get_dt(*input)?)?, *input),
-            IRAggExpr::Mean(input) => (new_mean_reduction(get_dt(*input)?)?, *input),
+            IRAggExpr::Sum { input, use_kahan } => {
+                (new_sum_reduction(get_dt(*input)?, *use_kahan)?, *input)
+            },
+            IRAggExpr::Mean { input, use_kahan } => {
+                (new_mean_reduction(get_dt(*input)?, *use_kahan)?, *input)
+            },
             IRAggExpr::Min {
                 propagate_nans,
                 input,
@@ -102,7 +106,7 @@ pub fn into_reduction(
                     "not implemented: len() of groups with no columns"
                 );
 
-                let out: Box<dyn GroupedReduction> = new_sum_reduction(DataType::IDX_DTYPE)?;
+                let out: Box<dyn GroupedReduction> = new_sum_reduction(DataType::IDX_DTYPE, false)?;
                 let expr = expr_arena.add(AExpr::Len);
 
                 (out, expr)

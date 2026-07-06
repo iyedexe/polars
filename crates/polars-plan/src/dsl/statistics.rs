@@ -59,7 +59,21 @@ impl Expr {
 
     /// Reduce groups to the mean value.
     pub fn mean(self) -> Self {
-        AggExpr::Mean(Arc::new(self)).into()
+        AggExpr::Mean {
+            input: Arc::new(self),
+            use_kahan: false,
+        }
+        .into()
+    }
+
+    /// Reduce groups to the mean value, optionally using Kahan-Babuška-Neumaier
+    /// compensated summation to reduce floating-point accumulation error.
+    pub fn mean_with_options(self, use_kahan: bool) -> Self {
+        AggExpr::Mean {
+            input: Arc::new(self),
+            use_kahan,
+        }
+        .into()
     }
 
     /// Reduce groups to the median value.
@@ -69,7 +83,22 @@ impl Expr {
 
     /// Reduce groups to the sum of all the values.
     pub fn sum(self) -> Self {
-        AggExpr::Sum(Arc::new(self)).into()
+        AggExpr::Sum {
+            input: Arc::new(self),
+            use_kahan: false,
+        }
+        .into()
+    }
+
+    /// Reduce groups to the sum of all the values, optionally using
+    /// Kahan-Babuška-Neumaier compensated summation to reduce floating-point
+    /// accumulation error.
+    pub fn sum_with_options(self, use_kahan: bool) -> Self {
+        AggExpr::Sum {
+            input: Arc::new(self),
+            use_kahan,
+        }
+        .into()
     }
 
     /// Compute the histogram of a dataset.

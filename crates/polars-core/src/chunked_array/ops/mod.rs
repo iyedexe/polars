@@ -258,7 +258,16 @@ pub trait ChunkAgg<T> {
         None
     }
 
-    fn _sum_as_f64(&self) -> f64;
+    /// Like [`ChunkAgg::sum`], but optionally uses Kahan/Neumaier compensated
+    /// summation (floats only). The default ignores the flag.
+    fn sum_with(&self, _use_kahan: bool) -> Option<T> {
+        self.sum()
+    }
+
+    fn _sum_as_f64_with(&self, use_kahan: bool) -> f64;
+    fn _sum_as_f64(&self) -> f64 {
+        self._sum_as_f64_with(false)
+    }
 
     fn min(&self) -> Option<T> {
         None
@@ -278,6 +287,12 @@ pub trait ChunkAgg<T> {
     /// Returns `None` if the array is empty or only contains null values.
     fn mean(&self) -> Option<f64> {
         None
+    }
+
+    /// Like [`ChunkAgg::mean`], but optionally uses Kahan/Neumaier compensated
+    /// summation for the numerator (floats only). The default ignores the flag.
+    fn mean_with(&self, _use_kahan: bool) -> Option<f64> {
+        self.mean()
     }
 }
 

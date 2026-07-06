@@ -310,7 +310,7 @@ pub fn can_pre_agg(agg: Node, expr_arena: &Arena<AExpr>, _input_schema: &Schema)
                 match ae {
                     // struct is needed to keep both states
                     #[cfg(feature = "dtype-struct")]
-                    Agg(IRAggExpr::Mean(_)) => {
+                    Agg(IRAggExpr::Mean { .. }) => {
                         // only numeric means for now.
                         // logical types seem to break because of casts to float.
                         matches!(
@@ -327,7 +327,7 @@ pub fn can_pre_agg(agg: Node, expr_arena: &Arena<AExpr>, _input_schema: &Schema)
                             agg_e,
                             IRAggExpr::Min { .. }
                                 | IRAggExpr::Max { .. }
-                                | IRAggExpr::Sum(_)
+                                | IRAggExpr::Sum { .. }
                                 | IRAggExpr::Last(_)
                                 | IRAggExpr::First(_)
                                 | IRAggExpr::Count {

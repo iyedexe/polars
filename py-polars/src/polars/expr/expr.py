@@ -3562,9 +3562,16 @@ class Expr:
         """
         return wrap_expr(self._pyexpr.nan_min())
 
-    def sum(self) -> Expr:
+    def sum(self, *, use_kahan: bool = False) -> Expr:
         """
         Get sum value.
+
+        Parameters
+        ----------
+        use_kahan
+            Use Kahan-Babuška-Neumaier compensated summation to reduce
+            floating-point accumulation error. Only affects floating-point
+            data; integer dtypes are unaffected. Defaults to `False`.
 
         Notes
         -----
@@ -3588,11 +3595,18 @@ class Expr:
         │  0  │
         └─────┘
         """
-        return wrap_expr(self._pyexpr.sum())
+        return wrap_expr(self._pyexpr.sum(use_kahan))
 
-    def mean(self) -> Expr:
+    def mean(self, *, use_kahan: bool = False) -> Expr:
         """
         Get mean value.
+
+        Parameters
+        ----------
+        use_kahan
+            Use Kahan-Babuška-Neumaier compensated summation to reduce
+            floating-point accumulation error. Only affects floating-point
+            data; integer dtypes are unaffected. Defaults to `False`.
 
         Examples
         --------
@@ -3607,7 +3621,7 @@ class Expr:
         │ 0.0 │
         └─────┘
         """
-        return wrap_expr(self._pyexpr.mean())
+        return wrap_expr(self._pyexpr.mean(use_kahan))
 
     def median(self) -> Expr:
         """

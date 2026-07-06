@@ -293,9 +293,9 @@ pub(super) fn to_aexpr_impl(
                     let (input, output_name) = to_aexpr_mat_lit_arc!(input)?;
                     (IRAggExpr::Item { input, allow_empty }, output_name)
                 },
-                AggExpr::Mean(input) => {
+                AggExpr::Mean { input, use_kahan } => {
                     let (input, output_name) = to_aexpr_mat_lit_arc!(input)?;
-                    (IRAggExpr::Mean(input), output_name)
+                    (IRAggExpr::Mean { input, use_kahan }, output_name)
                 },
                 AggExpr::Implode {
                     input,
@@ -323,9 +323,9 @@ pub(super) fn to_aexpr_impl(
                         output_name,
                     )
                 },
-                AggExpr::Sum(input) => {
+                AggExpr::Sum { input, use_kahan } => {
                     let (input, output_name) = to_aexpr_mat_lit_arc!(input)?;
-                    (IRAggExpr::Sum(input), output_name)
+                    (IRAggExpr::Sum { input, use_kahan }, output_name)
                 },
                 AggExpr::Std(input, ddof) => {
                     let (input, output_name) = to_aexpr_mat_lit_arc!(input)?;

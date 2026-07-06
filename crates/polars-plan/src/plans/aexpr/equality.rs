@@ -112,6 +112,8 @@ impl IRAggExpr {
             A::Item { input: _, allow_empty: l_allow_empty } => matches!(other, A::Item { input: _, allow_empty: r_allow_empty } if l_allow_empty == r_allow_empty),
             A::Std(_, l_ddof) => matches!(other, A::Std(_, r_ddof) if l_ddof == r_ddof),
             A::Var(_, l_ddof) => matches!(other, A::Var(_, r_ddof) if l_ddof == r_ddof),
+            A::Sum { input: _, use_kahan: l } => matches!(other, A::Sum { use_kahan: r, .. } if l == r),
+            A::Mean { input: _, use_kahan: l } => matches!(other, A::Mean { use_kahan: r, .. } if l == r),
 
             // Discriminant check done above.
             A::Median(_) |
@@ -120,9 +122,7 @@ impl IRAggExpr {
             A::FirstNonNull(_) |
             A::Last(_) |
             A::LastNonNull(_) |
-            A::Mean(_) |
             A::Implode { .. } |
-            A::Sum(_) |
             A::AggGroups(_)  => true,
         };
 

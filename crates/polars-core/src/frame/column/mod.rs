@@ -1599,6 +1599,12 @@ impl Column {
             },
         }
     }
+    pub fn mean_reduce_with(&self, use_kahan: bool) -> PolarsResult<Scalar> {
+        match self {
+            Column::Series(s) => s.mean_reduce_with(use_kahan),
+            Column::Scalar(s) => s.as_single_value_series().mean_reduce_with(use_kahan),
+        }
+    }
     pub fn std_reduce(&self, ddof: u8) -> PolarsResult<Scalar> {
         match self {
             Column::Series(s) => s.std_reduce(ddof),
@@ -1624,6 +1630,10 @@ impl Column {
     pub fn sum_reduce(&self) -> PolarsResult<Scalar> {
         // @scalar-opt
         self.as_materialized_series().sum_reduce()
+    }
+    pub fn sum_reduce_with(&self, use_kahan: bool) -> PolarsResult<Scalar> {
+        // @scalar-opt
+        self.as_materialized_series().sum_reduce_with(use_kahan)
     }
     pub fn and_reduce(&self) -> PolarsResult<Scalar> {
         match self {

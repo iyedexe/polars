@@ -150,7 +150,7 @@ impl fmt::Debug for Expr {
                         }
                     },
                     Median(expr) => write!(f, "{expr:?}.median()"),
-                    Mean(expr) => write!(f, "{expr:?}.mean()"),
+                    Mean { input, .. } => write!(f, "{input:?}.mean()"),
                     First(expr) => write!(f, "{expr:?}.first()"),
                     FirstNonNull(expr) => write!(f, "{expr:?}.first_non_null()"),
                     Last(expr) => write!(f, "{expr:?}.last()"),
@@ -173,7 +173,7 @@ impl fmt::Debug for Expr {
                         }
                     },
                     NUnique(expr) => write!(f, "{expr:?}.n_unique()"),
-                    Sum(expr) => write!(f, "{expr:?}.sum()"),
+                    Sum { input, .. } => write!(f, "{input:?}.sum()"),
                     AggGroups(expr) => write!(f, "{expr:?}.groups()"),
                     Count {
                         input,
